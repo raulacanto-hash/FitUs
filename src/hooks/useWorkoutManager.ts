@@ -195,7 +195,12 @@ export function useWorkoutManager() {
   }, []);
 
   // Manejo de Series
-  const handleToggleSet = useCallback((exerciseId: string, setId: string, onSetCompleted?: () => void) => {
+  const handleToggleSet = useCallback((
+    exerciseId: string,
+    setId: string,
+    onSetCompleted?: () => void,
+    rir?: string
+  ) => {
     ensureStartTime();
     setCurrentWorkout(prev => {
       let isNowCompleted = false;
@@ -205,7 +210,13 @@ export function useWorkoutManager() {
           if (s.id === setId) {
             const nextVal = !s.completed;
             if (nextVal) isNowCompleted = true;
-            return { ...s, completed: nextVal };
+            const rpeValue = rir === '1-2 reps' ? 8.5 : rir === '3-4 reps' ? 7 : rir === '5 o más' ? 5 : undefined;
+            return {
+              ...s,
+              completed: nextVal,
+              rir: nextVal ? (rir ?? s.rir) : undefined,
+              rpe: nextVal ? (rpeValue ?? s.rpe) : undefined
+            };
           }
           return s;
         });

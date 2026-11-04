@@ -159,7 +159,7 @@ const MainAppContent: React.FC = () => {
     setIsExerciseModalOpen(true);
   };
 
-  const handleRegisterSetFromDetail = (setId: string) => {
+  const handleRegisterSetFromDetail = (setId: string, rir?: string) => {
     const exercise = selectedExerciseForModal;
     if (!exercise) return;
 
@@ -170,12 +170,16 @@ const MainAppContent: React.FC = () => {
       if (workoutSettings.settings.restTimer) {
         timer.startTimer(timer.initialDuration || 90);
       }
-    });
+    }, rir);
+
+    const rpeValue = rir === '1-2 reps' ? 8.5 : rir === '3-4 reps' ? 7 : rir === '5 o más' ? 5 : undefined;
 
     setSelectedExerciseForModal({
       ...exercise,
       sets: exercise.sets.map((set) =>
-        set.id === setId ? { ...set, completed: true } : set
+        set.id === setId
+          ? { ...set, completed: true, ...(rir ? { rir, rpe: rpeValue } : {}) }
+          : set
       )
     });
   };
@@ -191,7 +195,7 @@ const MainAppContent: React.FC = () => {
     setSelectedExerciseForModal({
       ...exercise,
       sets: exercise.sets.map((set) =>
-        set.id === setId ? { ...set, completed: false } : set
+        set.id === setId ? { ...set, completed: false, rir: undefined } : set
       )
     });
   };
@@ -643,6 +647,8 @@ const MainAppContent: React.FC = () => {
         }}
         onRegisterSet={handleRegisterSetFromDetail}
         onUnregisterSet={handleUnregisterSetFromDetail}
+        history={manager.history}
+        currentSessionId={manager.currentWorkout.id}
       />
 
       {/* Barra de Navegación Inferior Móvil */}

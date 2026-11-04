@@ -29,6 +29,7 @@ export interface WorkoutSet {
   completed: boolean;
   isWarmup?: boolean; // Set de calentamiento vs Serie efectiva (Screenshot 3)
   rpe?: number; // Esfuerzo / RIR
+  rir?: '1-2 reps' | '3-4 reps' | '5 o más' | string; // Reps en reserva
 }
 
 export interface WorkoutExercise {
