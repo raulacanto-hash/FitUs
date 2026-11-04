@@ -67,8 +67,22 @@ export const WorkoutCalendar: React.FC<WorkoutCalendarProps> = ({
     monthIndex: selectedParts.monthIndex
   });
 
-  // NUEVO: Estado para controlar si el panel de detalles está abierto o cerrado
+  // Estado para controlar si el panel de detalles está abierto o cerrado
   const [showDetails, setShowDetails] = useState(false);
+  // Estado para controlar ejercicios contraídos dentro de los detalles
+  const [collapsedCalExerciseIds, setCollapsedCalExerciseIds] = useState<Set<string>>(new Set());
+
+  const toggleCalExercise = (exerciseId: string) => {
+    setCollapsedCalExerciseIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(exerciseId)) {
+        next.delete(exerciseId);
+      } else {
+        next.add(exerciseId);
+      }
+      return next;
+    });
+  };
 
   useEffect(() => {
     const parts = parseDateKey(selectedDate);
@@ -272,32 +286,59 @@ export const WorkoutCalendar: React.FC<WorkoutCalendarProps> = ({
                   </p>
                   
                   {/* Lista de ejercicios */}
-                  <div className="space-y-3">
-                    {workout.exercises.map((exercise) => (
-                      <div key={exercise.id}>
-                        <p className={`text-xs font-bold mb-1 ${isDark ? 'text-zinc-200' : 'text-zinc-800'}`}>
-                          {exercise.name}
-                        </p>
-                        
-                        {/* Lista de series del ejercicio */}
-                        <div className="flex flex-wrap gap-1.5">
-                          {exercise.sets.map((set, idx) => (
-                            <span 
-                              key={set.id} 
-                              className={`text-[10px] font-mono px-2 py-1 rounded-md flex items-center gap-1 ${
-                                set.isWarmup 
-                                  ? (isDark ? 'bg-yellow-500/10 text-yellow-500' : 'bg-yellow-50 text-yellow-600')
-                                  : (isDark ? 'bg-zinc-800 text-zinc-300' : 'bg-zinc-100 text-zinc-600')
-                              }`}
-                            >
-                              {set.isWarmup && <span className="text-[8px] uppercase">Calentamiento</span>}
-                              {!set.isWarmup && <span>Serie {idx + 1}:</span>}
-                              <strong>{set.weight ? `${set.weight}kg` : '-'}</strong> x <strong>{set.reps || '-'}</strong>
+                  <div className="space-y-2">
+                    {workout.exercises.map((exercise) => {
+                      const isCollapsed = collapsedCalExerciseIds.has(exercise.id);
+                      return (
+                        <div
+                          key={exercise.id}
+                          className={`rounded-xl p-2.5 border transition-all ${
+                            isDark ? 'bg-zinc-900/60 border-zinc-800/60' : 'bg-zinc-50 border-zinc-200'
+                          }`}
+                        >
+                          <button
+                            type="button"
+                            onClick={() => toggleCalExercise(exercise.id)}
+                            className="w-full flex items-center justify-between text-left font-bold cursor-pointer group"
+                          >
+                            <span className={`text-xs ${isDark ? 'text-zinc-200' : 'text-zinc-800'} group-hover:opacity-80 transition-opacity`}>
+                              {exercise.name}
                             </span>
-                          ))}
+                            <div className="flex items-center gap-1.5 text-zinc-400 flex-shrink-0">
+                              <span className="text-[10px] font-mono">
+                                {exercise.sets.length} {exercise.sets.length === 1 ? 'serie' : 'series'}
+                              </span>
+                              {isCollapsed ? (
+                                <ChevronDown className="w-3.5 h-3.5 group-hover:text-white transition-colors" />
+                              ) : (
+                                <ChevronUp className="w-3.5 h-3.5 group-hover:text-white transition-colors" />
+                              )}
+                            </div>
+                          </button>
+                          
+                          {/* Lista de series del ejercicio */}
+                          {!isCollapsed && (
+                            <div className="flex flex-wrap gap-1.5 mt-2 pt-2 border-t border-zinc-800/30 animate-in fade-in duration-150">
+                              {exercise.sets.map((set, idx) => (
+                                <span 
+                                  key={set.id} 
+                                  className={`text-[10px] font-mono px-2 py-1 rounded-md flex items-center gap-1 ${
+                                    set.isWarmup 
+                                      ? (isDark ? 'bg-yellow-500/10 text-yellow-500' : 'bg-yellow-50 text-yellow-600')
+                                      : (isDark ? 'bg-zinc-800 text-zinc-300' : 'bg-white text-zinc-700 border border-zinc-200')
+                                  }`}
+                                >
+                                  {set.isWarmup && <span className="text-[8px] uppercase">Calentamiento</span>}
+                                  {!set.isWarmup && <span>Serie {idx + 1}:</span>}
+                                  <strong>{set.weight ? `${set.weight}kg` : '-'}</strong> x <strong>{set.reps || '-'}</strong>
+                                  {set.rir && <span className="text-[9px] text-emerald-400 font-bold">({set.rir})</span>}
+                                </span>
+                              ))}
+                            </div>
+                          )}
                         </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
 
                 </div>

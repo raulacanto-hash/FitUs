@@ -21,8 +21,34 @@ export const WorkoutHistoryCard: React.FC<WorkoutHistoryCardProps> = ({
   const { accent, isDark } = useTheme();
   const canConvertToRoutine = Boolean(workout.exercises && workout.exercises.length > 0);
 
-  // NUEVO: Estado para controlar si está expandido o contraído
+  // Estado para controlar si la tarjeta completa está expandida o contraída
   const [isExpanded, setIsExpanded] = useState(false); // Empieza contraído por defecto
+
+  // Estado para controlar qué ejercicios individuales están contraídos
+  const [collapsedExerciseIds, setCollapsedExerciseIds] = useState<Set<string>>(new Set());
+
+  const exercises = workout.exercises ?? [];
+  const allCollapsed = exercises.length > 0 && exercises.every((ex) => collapsedExerciseIds.has(ex.id));
+
+  const toggleExercise = (exerciseId: string) => {
+    setCollapsedExerciseIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(exerciseId)) {
+        next.delete(exerciseId);
+      } else {
+        next.add(exerciseId);
+      }
+      return next;
+    });
+  };
+
+  const toggleAllExercises = () => {
+    if (allCollapsed) {
+      setCollapsedExerciseIds(new Set());
+    } else {
+      setCollapsedExerciseIds(new Set(exercises.map((ex) => ex.id)));
+    }
+  };
 
   return (
     <div className={`p-4 rounded-3xl border space-y-3 transition-all ${
@@ -94,40 +120,81 @@ export const WorkoutHistoryCard: React.FC<WorkoutHistoryCardProps> = ({
       {isExpanded && (
         <div className="space-y-3 animate-in slide-in-from-top-2 duration-200">
           
+          {/* Cabecera de ejercicios con opción para contraer/expandir todos */}
+          <div className="flex items-center justify-between text-xs pt-0.5">
+            <span className="font-bold uppercase tracking-wider text-[10px] text-zinc-400">
+              Ejercicios ({exercises.length})
+            </span>
+            {exercises.length > 1 && (
+              <button
+                type="button"
+                onClick={toggleAllExercises}
+                className="text-[11px] font-bold transition-opacity hover:opacity-80 cursor-pointer"
+                style={{ color: accent.hex }}
+              >
+                {allCollapsed ? 'Expandir todos' : 'Contraer todos'}
+              </button>
+            )}
+          </div>
+
           {/* Resumen de Ejercicios */}
           <div className="space-y-2">
-            {workout.exercises && workout.exercises.map((ex) => (
-              <div key={ex.id} className={`text-xs rounded-2xl p-2.5 border ${
-                isDark ? 'bg-zinc-950/40 border-zinc-800/50' : 'bg-zinc-50 border-zinc-200'
-              }`}>
-                <div className="flex justify-between font-bold">
-                  <span>{ex.name}</span>
-                  <span className="text-zinc-400 text-[11px] font-mono">{ex.sets.length} series</span>
+            {exercises.map((ex) => {
+              const isCollapsed = collapsedExerciseIds.has(ex.id);
+              return (
+                <div key={ex.id} className={`text-xs rounded-2xl p-2.5 border transition-all ${
+                  isDark ? 'bg-zinc-950/40 border-zinc-800/50' : 'bg-zinc-50 border-zinc-200'
+                }`}>
+                  <button
+                    type="button"
+                    onClick={() => toggleExercise(ex.id)}
+                    className="w-full flex justify-between items-center font-bold text-left cursor-pointer group"
+                  >
+                    <span className="truncate pr-2 group-hover:opacity-80 transition-opacity">{ex.name}</span>
+                    <div className="flex items-center gap-1.5 flex-shrink-0">
+                      <span className="text-zinc-400 text-[11px] font-mono">{ex.sets.length} {ex.sets.length === 1 ? 'serie' : 'series'}</span>
+                      {isCollapsed ? (
+                        <ChevronDown className="w-3.5 h-3.5 text-zinc-400 group-hover:text-white transition-colors" />
+                      ) : (
+                        <ChevronUp className="w-3.5 h-3.5 text-zinc-400 group-hover:text-white transition-colors" />
+                      )}
+                    </div>
+                  </button>
+
+                  {!isCollapsed && (
+                    <div className="mt-2 pt-2 border-t border-zinc-800/20 dark:border-zinc-800/50 animate-in fade-in duration-150">
+                      <div className="text-[11px] text-zinc-400 flex flex-wrap gap-1">
+                        {ex.sets.map((s, idx) => (
+                          <span 
+                            key={s.id || idx} 
+                            className={`px-2 py-0.5 rounded-lg font-mono text-[10px] border flex items-center gap-1 ${
+                              s.completed 
+                                ? isDark 
+                                  ? 'bg-zinc-800/90 border-zinc-700' 
+                                  : 'bg-zinc-100 border-zinc-300 font-bold'
+                                : isDark ? 'bg-zinc-900 text-zinc-500 border-zinc-800' : 'bg-white text-zinc-400 border-zinc-200'
+                            }`}
+                            style={s.completed ? { color: accent.hex } : undefined}
+                          >
+                            <span>{s.weight !== '' ? `${s.weight}kg` : '-'} × {s.reps !== '' ? s.reps : '-'}</span>
+                            {s.rir && (
+                              <span className="text-[9px] text-emerald-400 font-semibold opacity-90">
+                                ({s.rir})
+                              </span>
+                            )}
+                          </span>
+                        ))}
+                      </div>
+                      {ex.notes && (
+                        <p className="text-[10px] italic mt-1.5 flex items-center gap-1 text-zinc-400">
+                          <FileText className="w-3 h-3 flex-shrink-0" style={{ color: accent.hex }} /> {ex.notes}
+                        </p>
+                      )}
+                    </div>
+                  )}
                 </div>
-                <div className="text-[11px] text-zinc-400 mt-1.5 flex flex-wrap gap-1">
-                  {ex.sets.map((s, idx) => (
-                    <span 
-                      key={s.id || idx} 
-                      className={`px-2 py-0.5 rounded-lg font-mono text-[10px] border ${
-                        s.completed 
-                          ? isDark 
-                            ? 'bg-zinc-800/90 border-zinc-700' 
-                            : 'bg-zinc-100 border-zinc-300 font-bold'
-                          : isDark ? 'bg-zinc-900 text-zinc-500 border-zinc-800' : 'bg-white text-zinc-400 border-zinc-200'
-                      }`}
-                      style={s.completed ? { color: accent.hex } : undefined}
-                    >
-                      {s.weight}kg × {s.reps}
-                    </span>
-                  ))}
-                </div>
-                {ex.notes && (
-                  <p className="text-[10px] italic mt-1.5 flex items-center gap-1 text-zinc-400">
-                    <FileText className="w-3 h-3" style={{ color: accent.hex }} /> {ex.notes}
-                  </p>
-                )}
-              </div>
-            ))}
+              );
+            })}
           </div>
 
           <button

@@ -19,6 +19,19 @@ export const RecentWorkoutsSection: React.FC<RecentWorkoutsSectionProps> = ({
 }) => {
   const { accent, isDark } = useTheme();
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [collapsedExIds, setCollapsedExIds] = useState<Set<string>>(new Set());
+
+  const toggleExercise = (exerciseId: string) => {
+    setCollapsedExIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(exerciseId)) {
+        next.delete(exerciseId);
+      } else {
+        next.add(exerciseId);
+      }
+      return next;
+    });
+  };
 
   const recentWorkouts = useMemo(
     () => sortWorkoutsByDateDesc(history).slice(0, limit),
@@ -120,42 +133,59 @@ export const RecentWorkoutsSection: React.FC<RecentWorkoutsSectionProps> = ({
                     {exercises.length === 0 ? (
                       <p className="text-[10px] text-zinc-500 italic">Sin ejercicios registrados.</p>
                     ) : (
-                      exercises.map((exercise) => (
-                        <div
-                          key={exercise.id}
-                          className={`rounded-xl p-2 border ${
-                            isDark ? 'bg-zinc-950/40 border-zinc-800/60' : 'bg-zinc-50 border-zinc-200'
-                          }`}
-                        >
-                          <div className="flex justify-between gap-2 text-[11px] font-bold">
-                            <span className="truncate">{exercise.name}</span>
-                            <span className="text-zinc-500 text-[10px] font-mono flex-shrink-0">
-                              {exercise.sets.length} {exercise.sets.length === 1 ? 'serie' : 'series'}
-                            </span>
+                      exercises.map((exercise) => {
+                        const isCollapsed = collapsedExIds.has(exercise.id);
+                        return (
+                          <div
+                            key={exercise.id}
+                            className={`rounded-xl p-2 border transition-all ${
+                              isDark ? 'bg-zinc-950/40 border-zinc-800/60' : 'bg-zinc-50 border-zinc-200'
+                            }`}
+                          >
+                            <button
+                              type="button"
+                              onClick={() => toggleExercise(exercise.id)}
+                              className="w-full flex justify-between items-center gap-2 text-[11px] font-bold text-left cursor-pointer group"
+                            >
+                              <span className="truncate group-hover:opacity-80 transition-opacity">{exercise.name}</span>
+                              <div className="flex items-center gap-1.5 text-zinc-500 text-[10px] font-mono flex-shrink-0">
+                                <span>{exercise.sets.length} {exercise.sets.length === 1 ? 'serie' : 'series'}</span>
+                                <ChevronDown
+                                  className={`w-3.5 h-3.5 text-zinc-400 group-hover:text-white transition-transform duration-200 ${
+                                    isCollapsed ? '' : 'rotate-180'
+                                  }`}
+                                />
+                              </div>
+                            </button>
+                            {!isCollapsed && (
+                              <div className="mt-1.5 pt-1.5 border-t border-zinc-800/20 dark:border-zinc-800/50 animate-in fade-in duration-150">
+                                <div className="flex flex-wrap gap-1">
+                                  {exercise.sets.map((set, idx) => (
+                                    <span
+                                      key={set.id || idx}
+                                      className={`px-1.5 py-0.5 rounded-md font-mono text-[10px] border ${
+                                        set.completed
+                                          ? isDark
+                                            ? 'bg-zinc-800/90 border-zinc-700 text-zinc-200'
+                                            : 'bg-white border-zinc-300 text-zinc-800'
+                                          : isDark
+                                            ? 'bg-zinc-900 text-zinc-500 border-zinc-800'
+                                            : 'bg-white text-zinc-400 border-zinc-200'
+                                      }`}
+                                    >
+                                      {set.weight === '' ? 0 : set.weight}kg × {set.reps === '' ? 0 : set.reps}-reps
+                                      {set.rir && <span className="ml-1 text-[9px] text-emerald-400 font-bold">({set.rir})</span>}
+                                    </span>
+                                  ))}
+                                </div>
+                                {exercise.notes && (
+                                  <p className="text-[10px] italic text-zinc-500 mt-1 truncate">{exercise.notes}</p>
+                                )}
+                              </div>
+                            )}
                           </div>
-                          <div className="flex flex-wrap gap-1 mt-1">
-                            {exercise.sets.map((set, idx) => (
-                              <span
-                                key={set.id || idx}
-                                className={`px-1.5 py-0.5 rounded-md font-mono text-[10px] border ${
-                                  set.completed
-                                    ? isDark
-                                      ? 'bg-zinc-800/90 border-zinc-700 text-zinc-200'
-                                      : 'bg-white border-zinc-300 text-zinc-800'
-                                    : isDark
-                                      ? 'bg-zinc-900 text-zinc-500 border-zinc-800'
-                                      : 'bg-white text-zinc-400 border-zinc-200'
-                                }`}
-                              >
-                                {set.weight === '' ? 0 : set.weight}kg × {set.reps === '' ? 0 : set.reps}-reps
-                              </span>
-                            ))}
-                          </div>
-                          {exercise.notes && (
-                            <p className="text-[10px] italic text-zinc-500 mt-1 truncate">{exercise.notes}</p>
-                          )}
-                        </div>
-                      ))
+                        );
+                      })
                     )}
 
                     <div className="flex items-center justify-between pt-1 text-[10px] font-mono text-zinc-500">

@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { BarChart2, Dumbbell, TrendingUp, Trophy } from 'lucide-react';
+import { BarChart2, Check, ChevronDown, Dumbbell, Search, TrendingUp, Trophy, X } from 'lucide-react';
 import {
   LineChart,
   Line,
@@ -11,7 +11,8 @@ import {
   BarChart,
   Bar
 } from 'recharts';
-import { WorkoutSession } from '../../types/workout';
+import { MuscleCategory, WorkoutSession } from '../../types/workout';
+import { EXERCISE_DATABASE } from '../../data/exerciseDatabase';
 import { useTheme } from '../../context/ThemeContext';
 import {
   formatVolume,
@@ -25,21 +26,74 @@ interface StatsViewProps {
   history: WorkoutSession[];
 }
 
+interface RegisteredExerciseItem {
+  name: string;
+  category: MuscleCategory;
+  sessions: number;
+  maxWeight: number;
+  totalVolume: number;
+}
+
 export const StatsView: React.FC<StatsViewProps> = ({ history }) => {
   const { accent, isDark } = useTheme();
 
   const sortedHistory = useMemo(() => sortWorkoutsByDateDesc(history), [history]);
 
-  // Solo ejercicios que realmente aparecen en el historial de entrenamientos
-  const trainedExerciseNames = useMemo(() => {
-    const names = new Set<string>();
+  // Colección completa de ejercicios registrados con sus métricas y categoría
+  const registeredExercises = useMemo(() => {
+    const map = new Map<string, RegisteredExerciseItem>();
+
     history.forEach((workout) => {
       workout.exercises?.forEach((exercise) => {
-        if (exercise.name.trim()) names.add(exercise.name);
+        const name = exercise.name.trim();
+        if (!name) return;
+
+        const defaultDef = EXERCISE_DATABASE.find(
+          (d) => d.name.toLowerCase() === name.toLowerCase()
+        );
+        const category = exercise.category || defaultDef?.category || ('Pecho' as MuscleCategory);
+        const performance = getExercisePerformance(exercise);
+
+        const existing = map.get(name);
+        if (!existing) {
+          map.set(name, {
+            name,
+            category,
+            sessions: 1,
+            maxWeight: performance.maxWeight,
+            totalVolume: performance.totalVolume
+          });
+        } else {
+          existing.sessions += 1;
+          existing.maxWeight = Math.max(existing.maxWeight, performance.maxWeight);
+          existing.totalVolume += performance.totalVolume;
+          if (!existing.category && category) {
+            existing.category = category;
+          }
+        }
       });
     });
-    return Array.from(names).sort((a, b) => a.localeCompare(b, 'es'));
+
+    return Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name, 'es'));
   }, [history]);
+
+  const trainedExerciseNames = useMemo(() => {
+    return registeredExercises.map((ex) => ex.name);
+  }, [registeredExercises]);
+
+  // Categorías presentes en los ejercicios registrados
+  const availableCategories = useMemo(() => {
+    const categoriesSet = new Set<string>();
+    registeredExercises.forEach((ex) => {
+      if (ex.category) categoriesSet.add(ex.category);
+    });
+    return ['Todos', ...Array.from(categoriesSet).sort((a, b) => a.localeCompare(b, 'es'))];
+  }, [registeredExercises]);
+
+  // Estados del selector / buscador
+  const [isPickerOpen, setIsPickerOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState<string>('Todos');
 
   // Ejercicio seleccionado para las gráficas; por defecto, el del último entrenamiento
   const [selectedStatExercise, setSelectedStatExercise] = useState<string>(() => {
@@ -49,9 +103,21 @@ export const StatsView: React.FC<StatsViewProps> = ({ history }) => {
     return latestWorkout?.exercises[0]?.name ?? '';
   });
 
-  const activeExercise = trainedExerciseNames.includes(selectedStatExercise)
+  const activeExercise = registeredExercises.some((ex) => ex.name === selectedStatExercise)
     ? selectedStatExercise
-    : trainedExerciseNames[0] ?? '';
+    : registeredExercises[0]?.name ?? '';
+
+  const activeExerciseCategory = useMemo(() => {
+    return registeredExercises.find((ex) => ex.name === activeExercise)?.category || 'General';
+  }, [registeredExercises, activeExercise]);
+
+  const filteredRegisteredExercises = useMemo(() => {
+    return registeredExercises.filter((ex) => {
+      const matchesSearch = ex.name.toLowerCase().includes(searchQuery.toLowerCase());
+      const matchesCategory = selectedCategory === 'Todos' || ex.category === selectedCategory;
+      return matchesSearch && matchesCategory;
+    });
+  }, [registeredExercises, searchQuery, selectedCategory]);
 
   const totals = useMemo(() => {
     return history.reduce(
@@ -186,25 +252,70 @@ export const StatsView: React.FC<StatsViewProps> = ({ history }) => {
         </div>
 
         <div className="space-y-1.5">
-          <label
-            htmlFor="stat-exercise-select"
-            className="text-[10px] font-bold uppercase tracking-wider block text-zinc-400"
-          >
-            Selecciona un ejercicio entrenado
-          </label>
-          <select
-            id="stat-exercise-select"
-            value={activeExercise}
-            onChange={(e) => setSelectedStatExercise(e.target.value)}
-            className={`w-full rounded-2xl p-2.5 text-xs font-bold focus:outline-none border transition-colors ${
-              isDark ? 'bg-zinc-800/80 border-zinc-700/60 text-white' : 'bg-zinc-50 border-zinc-200 text-zinc-900'
+          <div className="flex items-center justify-between">
+            <label className="text-[10px] font-bold uppercase tracking-wider block text-zinc-400">
+              Selecciona un ejercicio entrenado
+            </label>
+            <span className="text-[10px] text-zinc-500 font-mono">
+              {registeredExercises.length} {registeredExercises.length === 1 ? 'registrado' : 'registrados'}
+            </span>
+          </div>
+
+          {/* Botón selector con diseño moderno y buscador modal */}
+          <button
+            type="button"
+            onClick={() => setIsPickerOpen(true)}
+            className={`w-full p-3 rounded-2xl border transition-all flex items-center justify-between text-left group active:scale-[0.99] cursor-pointer ${
+              isDark
+                ? 'bg-zinc-950/80 hover:bg-zinc-800/60 border-zinc-800 hover:border-zinc-700'
+                : 'bg-zinc-50 hover:bg-white border-zinc-200 hover:border-zinc-300 shadow-sm'
             }`}
-            style={{ borderColor: accent.hex }}
+            style={{ borderColor: `${accent.hex}60` }}
+            aria-label="Abrir buscador de ejercicios registrados"
           >
-            {trainedExerciseNames.map((name) => (
-              <option key={name} value={name}>{name}</option>
-            ))}
-          </select>
+            <div className="flex items-center gap-3 min-w-0">
+              <span
+                className="w-10 h-10 rounded-xl border flex items-center justify-center flex-shrink-0"
+                style={{
+                  backgroundColor: `${accent.hex}18`,
+                  borderColor: `${accent.hex}35`
+                }}
+              >
+                <Dumbbell className="w-5 h-5" style={{ color: accent.hex }} />
+              </span>
+              <div className="min-w-0">
+                <span className="text-xs font-black truncate block">
+                  {activeExercise || 'Seleccionar ejercicio'}
+                </span>
+                <span className="text-[10px] text-zinc-400 font-mono flex items-center gap-2 mt-0.5">
+                  <span className="font-bold" style={{ color: accent.hex }}>{activeExerciseCategory}</span>
+                  <span>•</span>
+                  <span>{activeExerciseStats.sessions} {activeExerciseStats.sessions === 1 ? 'sesión' : 'sesiones'}</span>
+                  {activeExerciseStats.best > 0 && (
+                    <>
+                      <span>•</span>
+                      <span>Máx: {activeExerciseStats.best} kg</span>
+                    </>
+                  )}
+                </span>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-1.5 flex-shrink-0 pl-2">
+              <span
+                className="text-[10px] font-bold px-2 py-1 rounded-lg border transition-colors flex items-center gap-1"
+                style={{
+                  backgroundColor: `${accent.hex}15`,
+                  borderColor: `${accent.hex}40`,
+                  color: accent.hex
+                }}
+              >
+                <Search className="w-3 h-3" />
+                Buscar
+              </span>
+              <ChevronDown className="w-4 h-4 text-zinc-400 group-hover:text-white transition-colors" />
+            </div>
+          </button>
         </div>
 
         <div className="grid grid-cols-3 gap-1.5">
@@ -298,6 +409,193 @@ export const StatsView: React.FC<StatsViewProps> = ({ history }) => {
           </div>
         </div>
       </section>
+
+      {/* Modal de búsqueda y filtros de ejercicios registrados */}
+      {isPickerOpen && (
+        <div className="fixed inset-0 z-[70] bg-zinc-950/85 backdrop-blur-md flex items-center justify-center p-2 sm:p-3 animate-in fade-in duration-200">
+          <div
+            className={`border rounded-3xl w-full max-w-lg h-[85vh] max-h-[92vh] flex flex-col shadow-2xl overflow-hidden ${
+              isDark ? 'bg-zinc-900 border-zinc-800 text-zinc-100' : 'bg-white border-zinc-200 text-zinc-900'
+            }`}
+          >
+            {/* Header del modal */}
+            <div
+              className={`p-4 border-b flex justify-between items-center flex-shrink-0 ${
+                isDark ? 'border-zinc-800' : 'border-zinc-200'
+              }`}
+            >
+              <div className="flex items-center gap-2.5">
+                <span
+                  className="w-9 h-9 rounded-xl border flex items-center justify-center flex-shrink-0"
+                  style={{
+                    backgroundColor: `${accent.hex}15`,
+                    borderColor: `${accent.hex}30`
+                  }}
+                >
+                  <Dumbbell className="w-4 h-4" style={{ color: accent.hex }} />
+                </span>
+                <div>
+                  <h3 className="font-bold text-sm">Ejercicios Registrados</h3>
+                  <p className="text-[10px] text-zinc-400 font-mono">
+                    {registeredExercises.length} {registeredExercises.length === 1 ? 'ejercicio entrenado' : 'ejercicios entrenados'}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setIsPickerOpen(false);
+                  setSearchQuery('');
+                  setSelectedCategory('Todos');
+                }}
+                className={`p-1.5 rounded-xl transition-colors ${
+                  isDark ? 'text-zinc-400 hover:text-white hover:bg-zinc-800' : 'text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100'
+                }`}
+                aria-label="Cerrar buscador"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="flex-1 min-h-0 flex flex-col overflow-hidden p-4 space-y-3">
+              {/* Buscador */}
+              <div className="relative flex-shrink-0">
+                <Search className={`w-4 h-4 absolute left-3 top-3 ${isDark ? 'text-zinc-500' : 'text-zinc-400'}`} />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Buscar ejercicio registrado..."
+                  className={`w-full rounded-2xl py-2.5 pl-9 pr-8 text-xs border focus:outline-none transition-colors ${
+                    isDark
+                      ? 'bg-zinc-950 border-zinc-800 text-white placeholder-zinc-500'
+                      : 'bg-zinc-50 border-zinc-200 text-zinc-900 placeholder-zinc-400'
+                  }`}
+                  style={{ borderColor: searchQuery ? accent.hex : undefined }}
+                  autoFocus
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery('')}
+                    className="absolute right-2.5 top-2.5 text-zinc-400 hover:text-white p-1"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+
+              {/* Filtros de grupos musculares */}
+              {availableCategories.length > 2 && (
+                <div className="flex gap-1.5 overflow-x-auto pb-1 scrollbar-thin flex-shrink-0">
+                  {availableCategories.map((group) => {
+                    const isSelected = selectedCategory === group;
+                    return (
+                      <button
+                        key={group}
+                        type="button"
+                        onClick={() => setSelectedCategory(group)}
+                        className={`px-3 py-1.5 rounded-xl text-xs whitespace-nowrap transition-all font-bold cursor-pointer ${
+                          isSelected
+                            ? 'shadow-md'
+                            : isDark
+                              ? 'bg-zinc-800/80 text-zinc-400 hover:text-zinc-200 border border-zinc-700/40'
+                              : 'bg-zinc-100 text-zinc-600 border border-zinc-200'
+                        }`}
+                        style={
+                          isSelected
+                            ? {
+                                backgroundColor: accent.hex,
+                                color: accent.contrastText === 'text-white' ? '#fff' : '#000'
+                              }
+                            : undefined
+                        }
+                      >
+                        {group}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* Lista de resultados filtrados de los ejercicios registrados */}
+              <div className="flex-1 overflow-y-auto space-y-2 pr-1">
+                {filteredRegisteredExercises.length === 0 ? (
+                  <div className="text-center py-12 px-4 border border-dashed rounded-2xl">
+                    <Dumbbell className="w-6 h-6 text-zinc-500 mx-auto mb-2" />
+                    <p className="text-xs font-bold text-zinc-400">No se encontraron ejercicios</p>
+                    <p className="text-[10px] text-zinc-500 mt-1">Prueba con otro término de búsqueda o categoría.</p>
+                  </div>
+                ) : (
+                  filteredRegisteredExercises.map((item) => {
+                    const isSelected = item.name === activeExercise;
+                    return (
+                      <button
+                        key={item.name}
+                        type="button"
+                        onClick={() => {
+                          setSelectedStatExercise(item.name);
+                          setIsPickerOpen(false);
+                          setSearchQuery('');
+                          setSelectedCategory('Todos');
+                        }}
+                        className={`w-full p-3 rounded-2xl border transition-all flex items-center justify-between text-left group cursor-pointer active:scale-[0.99] ${
+                          isSelected
+                            ? isDark
+                              ? 'bg-zinc-800/90 border-zinc-600 shadow-md'
+                              : 'bg-zinc-100 border-zinc-400 font-bold shadow-sm'
+                            : isDark
+                              ? 'bg-zinc-950/60 hover:bg-zinc-800/50 border-zinc-800/80 hover:border-zinc-700'
+                              : 'bg-zinc-50 hover:bg-white border-zinc-200 hover:border-zinc-300 shadow-sm'
+                        }`}
+                        style={isSelected ? { borderColor: accent.hex } : undefined}
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <span
+                            className="w-10 h-10 rounded-xl border flex items-center justify-center flex-shrink-0"
+                            style={{
+                              backgroundColor: isSelected ? `${accent.hex}25` : `${accent.hex}10`,
+                              borderColor: isSelected ? accent.hex : `${accent.hex}25`
+                            }}
+                          >
+                            <Dumbbell className="w-4 h-4" style={{ color: accent.hex }} />
+                          </span>
+                          <div className="min-w-0">
+                            <span className="text-xs font-bold truncate block">{item.name}</span>
+                            <span className="text-[10px] text-zinc-400 font-mono flex items-center gap-2 mt-0.5">
+                              <span style={{ color: accent.hex }}>{item.category}</span>
+                              <span>•</span>
+                              <span>{item.sessions} {item.sessions === 1 ? 'sesión' : 'sesiones'}</span>
+                              {item.maxWeight > 0 && (
+                                <>
+                                  <span>•</span>
+                                  <span>Máx: {item.maxWeight} kg</span>
+                                </>
+                              )}
+                            </span>
+                          </div>
+                        </div>
+
+                        {isSelected && (
+                          <span
+                            className="w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 ml-2"
+                            style={{
+                              backgroundColor: accent.hex,
+                              color: accent.contrastText === 'text-white' ? '#fff' : '#000'
+                            }}
+                          >
+                            <Check className="w-3.5 h-3.5" />
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
