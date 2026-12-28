@@ -26,6 +26,7 @@ import {
 } from '../../hooks/useBodyMetrics';
 import { BodyMeasurementKey } from '../../types/workout';
 import { formatDisplayDate, getLocalDateString } from '../../utils/dates';
+import { GuideTip } from '../guide/GuideTip';
 import { useTheme } from '../../context/ThemeContext';
 
 export const BodyTrackerView: React.FC = () => {
@@ -147,6 +148,9 @@ export const BodyTrackerView: React.FC = () => {
 
   return (
     <div className={`space-y-4 animate-in fade-in duration-200 ${isDark ? 'text-zinc-100' : 'text-zinc-900'}`}>
+      {/* Guía temporal de peso y medidas */}
+      <GuideTip tipId="body" />
+
       {/* Selector Superior Segmentado */}
       <div className={`flex rounded-2xl p-1 border ${
         isDark ? 'bg-zinc-900 border-zinc-800' : 'bg-white border-zinc-200 shadow-sm'

@@ -1,12 +1,17 @@
-import React, { useRef } from 'react';
-import { Settings, FileSpreadsheet, FileText, Upload, AlertTriangle, Moon, Sun, Palette, Check, ChevronRight, User } from 'lucide-react';
+import React, { useRef, useState } from 'react';
+import { Settings, FileSpreadsheet, FileText, Upload, AlertTriangle, Moon, Sun, Palette, Check, ChevronRight, User, Compass, HelpCircle, RotateCcw, Eraser } from 'lucide-react';
 import { useTheme, ACCENT_PALETTES, AccentColor } from '../../context/ThemeContext';
+import { useGuide } from '../../context/GuideContext';
 import { UserProfile } from '../../types/workout';
 import { CloudAccountCard } from './CloudAccountCard';
 
 interface SettingsViewProps {
   profile: UserProfile;
+  routinesCount: number;
+  historyCount: number;
   onOpenProfile: () => void;
+  onOpenBlankCanvas: () => void;
+  onRestorePredefinedRoutines: () => void;
   onExportExcel: () => void;
   onExportCsv: () => void;
   onImportData: (file: File) => void;
@@ -15,7 +20,11 @@ interface SettingsViewProps {
 
 export const SettingsView: React.FC<SettingsViewProps> = ({
   profile,
+  routinesCount,
+  historyCount,
   onOpenProfile,
+  onOpenBlankCanvas,
+  onRestorePredefinedRoutines,
   onExportExcel,
   onExportCsv,
   onImportData,
@@ -23,6 +32,22 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { themeMode, setThemeMode, accentColor, setAccentColor, accent, isDark } = useTheme();
+  const {
+    guideEnabled,
+    allTipsCompleted,
+    hasAnyViews,
+    maxViews,
+    setGuideEnabled,
+    openTourManual,
+    resetGuide
+  } = useGuide();
+  const [justResetGuide, setJustResetGuide] = useState(false);
+
+  const handleResetGuide = () => {
+    resetGuide();
+    setJustResetGuide(true);
+    window.setTimeout(() => setJustResetGuide(false), 2500);
+  };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -69,6 +94,136 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         </div>
         <ChevronRight className="w-4 h-4 text-zinc-500 flex-shrink-0" />
       </button>
+
+      {/* SECCIÓN 0.2: GUÍA DE USO PARA PRINCIPIANTES */}
+      <div className={`rounded-2xl p-4 space-y-3 border ${
+        isDark ? 'bg-zinc-900/80 border-zinc-800/80 backdrop-blur-md' : 'bg-white border-zinc-200 shadow-sm'
+      }`}>
+        <div className="flex items-center gap-2 border-b pb-2.5" style={{ borderColor: isDark ? '#27272a' : '#e4e4e7' }}>
+          <Compass className="w-4 h-4" style={{ color: accent.hex }} />
+          <h3 className="text-xs font-black uppercase tracking-wider">Guía de Uso y Ayuda</h3>
+        </div>
+
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0 flex-1">
+            <p className="text-xs font-bold leading-snug">
+              Guía temporal para nuevos usuarios
+            </p>
+            <p className={`text-[11px] leading-relaxed mt-0.5 ${isDark ? 'text-zinc-400' : 'text-zinc-500'}`}>
+              {!guideEnabled
+                ? 'Deshabilitada. Los consejos y el recorrido automático no aparecerán.'
+                : allTipsCompleted
+                  ? `Completada. Ya viste los consejos temporales (${maxViews} veces por sección).`
+                  : `Activa. Muestra breves consejos en cada pantalla (máximo ${maxViews} veces).`}
+            </p>
+          </div>
+
+          <button
+            type="button"
+            role="switch"
+            aria-checked={guideEnabled}
+            aria-label="Habilitar o deshabilitar guía temporal de uso"
+            onClick={() => setGuideEnabled(!guideEnabled)}
+            className={`relative inline-flex h-7 w-12 flex-shrink-0 items-center rounded-full transition-colors focus:outline-none ${
+              guideEnabled ? '' : isDark ? 'bg-zinc-700' : 'bg-zinc-300'
+            }`}
+            style={guideEnabled ? { backgroundColor: accent.hex } : undefined}
+          >
+            <span
+              className={`inline-block h-5 w-5 transform rounded-full bg-white shadow-md transition-transform ${
+                guideEnabled ? 'translate-x-6' : 'translate-x-1'
+              }`}
+            />
+          </button>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2 pt-1">
+          <button
+            type="button"
+            onClick={openTourManual}
+            className={`font-bold py-2.5 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5 border transition-colors active:scale-95 ${
+              isDark
+                ? 'bg-zinc-800 hover:bg-zinc-700 text-zinc-100 border-zinc-700/60'
+                : 'bg-zinc-100 hover:bg-zinc-200 text-zinc-800 border-zinc-300'
+            }`}
+          >
+            <HelpCircle className="w-3.5 h-3.5" style={{ color: accent.hex }} />
+            Ver guía rápida
+          </button>
+
+          <button
+            type="button"
+            onClick={handleResetGuide}
+            disabled={!hasAnyViews && guideEnabled}
+            className={`font-bold py-2.5 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5 border transition-colors active:scale-95 disabled:opacity-45 disabled:cursor-not-allowed ${
+              isDark
+                ? 'bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border-zinc-700/60'
+                : 'bg-zinc-100 hover:bg-zinc-200 text-zinc-800 border-zinc-300'
+            }`}
+          >
+            {justResetGuide ? (
+              <>
+                <Check className="w-3.5 h-3.5" style={{ color: accent.hex }} />
+                ¡Reiniciada!
+              </>
+            ) : (
+              <>
+                <RotateCcw className="w-3.5 h-3.5" style={{ color: accent.hex }} />
+                Reiniciar guía
+              </>
+            )}
+          </button>
+        </div>
+      </div>
+
+      {/* SECCIÓN 0.3: LIENZO EN BLANCO (LIMPIAR RUTINAS PRECARGADAS Y REALIZADAS) */}
+      <div className={`rounded-2xl p-4 space-y-3 border ${
+        isDark ? 'bg-zinc-900/80 border-zinc-800/80 backdrop-blur-md' : 'bg-white border-zinc-200 shadow-sm'
+      }`}>
+        <div className="flex items-center gap-2 border-b pb-2.5" style={{ borderColor: isDark ? '#27272a' : '#e4e4e7' }}>
+          <Eraser className="w-4 h-4" style={{ color: accent.hex }} />
+          <h3 className="text-xs font-black uppercase tracking-wider">Lienzo en Blanco</h3>
+        </div>
+
+        <p className={`text-xs leading-relaxed ${isDark ? 'text-zinc-400' : 'text-zinc-600'}`}>
+          Quita todas las rutinas precargadas y los entrenamientos realizados para empezar desde cero sin enredos. Tu perfil, apariencia y catálogo de ejercicios se conservan.
+        </p>
+
+        <div className="flex items-center gap-2 text-[10px] font-mono text-zinc-500">
+          <span>{routinesCount} {routinesCount === 1 ? 'rutina' : 'rutinas'}</span>
+          <span>•</span>
+          <span>{historyCount} {historyCount === 1 ? 'entrenamiento realizado' : 'entrenamientos realizados'}</span>
+        </div>
+
+        <button
+          type="button"
+          onClick={onOpenBlankCanvas}
+          disabled={routinesCount === 0 && historyCount === 0}
+          className={`w-full font-bold py-2.5 px-3 rounded-xl text-xs flex items-center justify-center gap-2 border transition-colors active:scale-95 disabled:opacity-45 disabled:cursor-not-allowed ${
+            isDark
+              ? 'bg-zinc-800 hover:bg-zinc-700 text-zinc-100 border-zinc-700/60'
+              : 'bg-zinc-100 hover:bg-zinc-200 text-zinc-800 border-zinc-300'
+          }`}
+        >
+          <Eraser className="w-3.5 h-3.5" style={{ color: accent.hex }} />
+          {routinesCount === 0 && historyCount === 0
+            ? 'Ya estás en lienzo en blanco'
+            : 'Limpiar rutinas y empezar en blanco'}
+        </button>
+
+        {routinesCount === 0 && (
+          <button
+            type="button"
+            onClick={onRestorePredefinedRoutines}
+            className={`w-full py-2 rounded-xl text-[11px] font-semibold flex items-center justify-center gap-1.5 transition-colors ${
+              isDark ? 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/60' : 'text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100'
+            }`}
+          >
+            <RotateCcw className="w-3.5 h-3.5" style={{ color: accent.hex }} />
+            Restaurar rutinas de ejemplo
+          </button>
+        )}
+      </div>
 
       {/* SECCIÓN 1: PERSONALIZACIÓN DE TEMA Y COLORES */}
       <div className={`rounded-2xl p-4 space-y-4 border ${

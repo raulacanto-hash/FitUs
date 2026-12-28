@@ -16,6 +16,7 @@ import { WorkoutSession } from '../../types/workout';
 import { RestTimerState } from '../../hooks/useRestTimer';
 import { QuickTimerBar } from './QuickTimerBar';
 import { SessionExerciseRow } from './SessionExerciseRow';
+import { GuideTip } from '../guide/GuideTip';
 import { useTheme } from '../../context/ThemeContext';
 import { formatDuration } from '../../utils/duration';
 import { formatVolume, getWorkoutSummary } from '../../utils/workoutStats';
@@ -99,13 +100,14 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
         <button
           type="button"
           onClick={onBack}
-          className={`p-2 rounded-xl transition-colors ${
+          className={`px-2 py-1.5 rounded-xl transition-colors flex items-center gap-1 text-[11px] font-bold ${
             isDark ? 'hover:bg-zinc-800 text-zinc-300' : 'hover:bg-zinc-200 text-zinc-700'
           }`}
-          title="Volver sin finalizar la sesión"
+          title="Volver sin finalizar la sesión (tu progreso se conserva)"
           aria-label="Volver sin finalizar la sesión"
         >
-          <ArrowLeft className="w-5 h-5" style={{ color: accent.hex }} />
+          <ArrowLeft className="w-4 h-4" style={{ color: accent.hex }} />
+          <span>Volver</span>
         </button>
 
         <div className="min-w-0 flex-1 text-center">
@@ -127,15 +129,19 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
         <button
           type="button"
           onClick={() => setIsDiscardSheetOpen(true)}
-          className={`p-2 rounded-xl transition-colors ${
+          className={`px-2 py-1.5 rounded-xl transition-colors flex items-center gap-1 text-[11px] font-bold ${
             isDark ? 'hover:bg-zinc-800 text-zinc-400 hover:text-red-400' : 'hover:bg-zinc-200 text-zinc-500 hover:text-red-600'
           }`}
           title="Descartar entrenamiento"
           aria-label="Descartar entrenamiento"
         >
-          <X className="w-5 h-5" />
+          <X className="w-4 h-4" />
+          <span>Salir</span>
         </button>
       </div>
+
+      {/* Guía temporal de la sesión activa */}
+      <GuideTip tipId="active_workout" />
 
       {/* Resumen de la sesión */}
       <div className={`rounded-3xl p-4 border space-y-3 ${
@@ -180,21 +186,29 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
       {/* Ejercicios de la sesión: solo resumen, se edita en la pantalla de captura */}
       <div className="space-y-2">
         <div className="flex items-center justify-between">
-          <h3 className="text-sm font-bold flex items-center gap-1.5">
-            {currentWorkout.exercises.length} ejercicios
-          </h3>
+          <div>
+            <h3 className="text-sm font-bold flex items-center gap-1.5">
+              {currentWorkout.exercises.length} ejercicios
+            </h3>
+            {currentWorkout.exercises.length > 0 && (
+              <p className="text-[10px] text-zinc-500">
+                Toca cada ejercicio para anotar tus repeticiones y peso
+              </p>
+            )}
+          </div>
           <button
             type="button"
             onClick={onOpenExerciseModal}
-            className={`p-1.5 rounded-xl border transition-colors ${
+            className={`px-2.5 py-1.5 rounded-xl border transition-colors flex items-center gap-1 text-[11px] font-bold ${
               isDark
-                ? 'bg-zinc-900 border-zinc-800 hover:bg-zinc-800 text-zinc-300'
+                ? 'bg-zinc-900 border-zinc-800 hover:bg-zinc-800 text-zinc-200'
                 : 'bg-zinc-100 border-zinc-300 hover:bg-zinc-200 text-zinc-700'
             }`}
             title="Añadir ejercicio a la sesión"
             aria-label="Añadir ejercicio a la sesión"
           >
-            <Plus className="w-4 h-4" style={{ color: accent.hex }} />
+            <Plus className="w-3.5 h-3.5" style={{ color: accent.hex }} />
+            <span>Agregar</span>
           </button>
         </div>
 

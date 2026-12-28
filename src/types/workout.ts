@@ -159,6 +159,8 @@ export interface WorkoutSettings {
   plateCalculator: boolean;
   inputFontScale: FontScaleOption;
   restTimerFontScale: FontScaleOption;
+  guideEnabled: boolean;
+  guideViews: Record<string, number>;
   updatedAt: number;
 }
 

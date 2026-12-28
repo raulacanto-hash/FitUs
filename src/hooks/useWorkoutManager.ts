@@ -137,6 +137,24 @@ export function useWorkoutManager() {
     setCurrentWorkout(createNewWorkoutSession());
   }, []);
 
+  // Limpia todas las rutinas (precargadas y propias) y los entrenamientos realizados
+  // para dejar un lienzo en blanco sin borrar perfil ni preferencias.
+  const handleClearToBlankCanvas = useCallback(() => {
+    setHistory([]);
+    setRoutineTemplates([]);
+    setEditingWorkout(null);
+    setCurrentWorkout(createNewWorkoutSession());
+  }, []);
+
+  // Permite volver a cargar las rutinas predefinidas si el usuario lo desea más adelante.
+  const handleRestorePredefinedRoutines = useCallback(() => {
+    setRoutineTemplates((prev) => {
+      const existingIds = new Set(prev.map((routine) => routine.id));
+      const toAdd = PREDEFINED_ROUTINES.filter((routine) => !existingIds.has(routine.id));
+      return [...prev, ...toAdd];
+    });
+  }, []);
+
   // Guardar la sesión actual como una nueva plantilla de rutina
   const handleSaveCurrentAsRoutine = useCallback((name: string, category: string, subtitle?: string) => {
     const newTemplate: RoutineTemplate = {
@@ -694,6 +712,8 @@ export function useWorkoutManager() {
     handleStartRoutine,
     handleStartEmptyWorkout,
     handleDiscardWorkout,
+    handleClearToBlankCanvas,
+    handleRestorePredefinedRoutines,
     handleSaveCurrentAsRoutine,
     handleCreateRoutineTemplate,
     handleDeleteRoutineTemplate,

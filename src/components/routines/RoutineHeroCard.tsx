@@ -137,19 +137,37 @@ export const RoutineHeroCard: React.FC<RoutineHeroCardProps> = ({
         </div>
       )}
 
-      {/* Botón de Iniciar */}
-      <button
-        type="button"
-        onClick={(e) => {
-          e.stopPropagation();
-          onStartRoutine(routine);
-        }}
-        style={{ backgroundColor: accent.hex }}
-        className={`w-full py-3.5 px-4 rounded-2xl text-xs uppercase font-black tracking-wider flex items-center justify-center gap-2 shadow-xl active:scale-95 transition-all ${accent.contrastText}`}
-      >
-        <Play className="w-4 h-4 fill-current" />
-        Iniciar Entrenamiento Ahora
-      </button>
+      {/* Botón de Iniciar y acceso claro a editar/ver detalle */}
+      <div className="space-y-2">
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onStartRoutine(routine);
+          }}
+          style={{ backgroundColor: accent.hex }}
+          className={`w-full py-3.5 px-4 rounded-2xl text-xs uppercase font-black tracking-wider flex items-center justify-center gap-2 shadow-xl active:scale-95 transition-all ${accent.contrastText}`}
+        >
+          <Play className="w-4 h-4 fill-current" />
+          Iniciar Entrenamiento Ahora
+        </button>
+
+        {onViewDetails && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onViewDetails(routine);
+            }}
+            className={`w-full py-2 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1 transition-colors ${
+              isDark ? 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/60' : 'text-zinc-600 hover:text-zinc-900 hover:bg-zinc-200/60'
+            }`}
+          >
+            Revisar o editar ejercicios de esta rutina
+            <ChevronRight className="w-3.5 h-3.5" />
+          </button>
+        )}
+      </div>
     </div>
   );
 };

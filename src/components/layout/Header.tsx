@@ -1,14 +1,15 @@
 import React from 'react';
-import { Dumbbell, Timer, Play, Pause, X, Sun, Moon, Plus, Minus } from 'lucide-react';
+import { Dumbbell, Timer, Play, Pause, X, Sun, Moon, Plus, Minus, HelpCircle } from 'lucide-react';
 import { RestTimerState } from '../../hooks/useRestTimer';
 import { useTheme } from '../../context/ThemeContext';
 
 interface HeaderProps {
   timer: RestTimerState;
   timerFontScale?: number;
+  onOpenGuide?: () => void;
 }
 
-export const Header: React.FC<HeaderProps> = ({ timer, timerFontScale = 1 }) => {
+export const Header: React.FC<HeaderProps> = ({ timer, timerFontScale = 1, onOpenGuide }) => {
   const { secondsRemaining, isActive, toggleTimer, resetTimer, adjustTimer } = timer;
   const { accent, setThemeMode, isDark } = useTheme();
 
@@ -97,6 +98,23 @@ export const Header: React.FC<HeaderProps> = ({ timer, timerFontScale = 1 }) => 
               <X className="w-3 h-3" />
             </button>
           </div>
+        )}
+
+        {/* Botón rápido de guía de uso */}
+        {onOpenGuide && (
+          <button
+            type="button"
+            onClick={onOpenGuide}
+            className={`p-2 rounded-xl border transition-colors ${
+              isDark
+                ? 'bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-white'
+                : 'bg-zinc-100 border-zinc-200 text-zinc-600 hover:text-zinc-950'
+            }`}
+            title="Ver guía rápida de uso"
+            aria-label="Ver guía rápida de uso"
+          >
+            <HelpCircle className="w-4 h-4" style={{ color: accent.hex }} />
+          </button>
         )}
 
         {/* Botón rápido para alternar Modo Claro / Oscuro */}

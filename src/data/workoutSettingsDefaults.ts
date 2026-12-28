@@ -72,5 +72,7 @@ export const WORKOUT_SETTINGS_DEFAULTS: WorkoutSettings = {
   plateCalculator: true,
   inputFontScale: 'normal',
   restTimerFontScale: 'normal',
+  guideEnabled: true,
+  guideViews: {},
   updatedAt: 0
 };

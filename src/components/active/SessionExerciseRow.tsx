@@ -85,7 +85,33 @@ export const SessionExerciseRow: React.FC<SessionExerciseRowProps> = ({
           </span>
         </span>
 
-        <ChevronRight className="w-4 h-4 text-zinc-500 flex-shrink-0" />
+        <span className="flex items-center gap-1 flex-shrink-0">
+          <span
+            className="text-[10px] font-black px-2 py-1 rounded-xl border"
+            style={
+              allCompleted
+                ? {
+                    backgroundColor: `${accent.hex}18`,
+                    borderColor: `${accent.hex}40`,
+                    color: accent.hex
+                  }
+                : completedSets > 0
+                  ? {
+                      backgroundColor: `${accent.hex}14`,
+                      borderColor: `${accent.hex}35`,
+                      color: accent.hex
+                    }
+                  : {
+                      backgroundColor: isDark ? '#18181b' : '#f4f4f5',
+                      borderColor: isDark ? '#3f3f46' : '#d4d4d8',
+                      color: isDark ? '#e4e4e7' : '#27272a'
+                    }
+            }
+          >
+            {allCompleted ? 'Listo' : completedSets > 0 ? 'Seguir' : 'Anotar'}
+          </span>
+          <ChevronRight className="w-4 h-4 text-zinc-500 flex-shrink-0" />
+        </span>
       </button>
 
       <button

@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { Plus, Dumbbell, Play, Trash2, SlidersHorizontal, ChevronDown, BarChart2 } from 'lucide-react';
+import { Plus, Dumbbell, Play, Trash2, SlidersHorizontal, ChevronDown, BarChart2, Eraser, RotateCcw } from 'lucide-react';
 import { RoutineTemplate, UserProfile, WorkoutSession } from '../../types/workout';
 import { RoutineHeroCard } from './RoutineHeroCard';
 import { RecentWorkoutsSection } from '../history/RecentWorkoutsSection';
+import { GuideTip } from '../guide/GuideTip';
 import { useTheme } from '../../context/ThemeContext';
 
 interface RoutinesHubProps {
@@ -19,6 +20,8 @@ interface RoutinesHubProps {
   onDeleteRoutine: (id: string) => void;
   onOpenProfile: () => void;
   onOpenWorkoutSettings: () => void;
+  onOpenBlankCanvas: () => void;
+  onRestorePredefinedRoutines: () => void;
 }
 
 export const RoutinesHub: React.FC<RoutinesHubProps> = ({
@@ -34,12 +37,16 @@ export const RoutinesHub: React.FC<RoutinesHubProps> = ({
   onOpenCreateRoutine,
   onDeleteRoutine,
   onOpenProfile,
-  onOpenWorkoutSettings
+  onOpenWorkoutSettings,
+  onOpenBlankCanvas,
+  onRestorePredefinedRoutines
 }) => {
   const { accent, isDark } = useTheme();
   const [expandedRoutineId, setExpandedRoutineId] = useState<string | null>(null);
   const weeklyGoal = profile.weeklyGoal || 3;
   const featuredRoutine = routines.find((routine) => routine.id === activeRoutineId) ?? routines[0];
+  const otherRoutines = routines.filter((routine) => routine.id !== featuredRoutine?.id);
+  const hasAnyDataToClear = routines.length > 0 || recentWorkouts.length > 0;
   const profileInitial = profile.name.trim().charAt(0).toUpperCase() || '?';
 
   return (
@@ -63,26 +70,40 @@ export const RoutinesHub: React.FC<RoutinesHubProps> = ({
         <button 
           type="button" 
           onClick={onOpenWorkoutSettings}
-          className={`p-2 rounded-xl border transition-colors ${
-            isDark ? 'bg-zinc-900 border-zinc-800 text-zinc-400' : 'bg-white border-zinc-200 text-zinc-600 shadow-sm'
+          className={`px-2.5 py-2 rounded-xl border transition-colors flex items-center gap-1.5 text-[11px] font-bold ${
+            isDark ? 'bg-zinc-900 border-zinc-800 text-zinc-300 hover:bg-zinc-800' : 'bg-white border-zinc-200 text-zinc-700 hover:bg-zinc-50 shadow-sm'
           }`}
           title="Ajustes del entrenamiento"
         >
-          <SlidersHorizontal className="w-4 h-4" />
+          <SlidersHorizontal className="w-3.5 h-3.5" style={{ color: accent.hex }} />
+          <span>Preferencias</span>
         </button>
       </div>
+
+      {/* Guía temporal de uso (se muestra 2 veces para usuarios nuevos) */}
+      <GuideTip tipId="train_hub" />
 
       {/* Sección "Esta Semana" con barra de progreso segmentada */}
       <div className="space-y-2">
         <div className="flex items-center justify-between">
-          <h2 className="text-base font-bold tracking-tight">Esta Semana</h2>
-          <span className="text-xs text-zinc-400 font-mono">
-            {completedThisWeek} de {weeklyGoal} completados
+          <div>
+            <h2 className="text-base font-bold tracking-tight">Tu Meta Semanal</h2>
+            <p className="text-[10px] text-zinc-500">
+              {completedThisWeek >= weeklyGoal
+                ? '¡Meta semanal cumplida!'
+                : `Te faltan ${weeklyGoal - completedThisWeek} ${weeklyGoal - completedThisWeek === 1 ? 'sesión' : 'sesiones'} esta semana`}
+            </p>
+          </div>
+          <span className="text-xs text-zinc-400 font-mono font-bold">
+            {completedThisWeek} de {weeklyGoal}
           </span>
         </div>
 
-        {/* Barras de progreso segmentadas */}
-        <div className="grid grid-cols-3 gap-2">
+        {/* Barras de progreso segmentadas adaptadas a la meta semanal */}
+        <div
+          className="grid gap-1.5"
+          style={{ gridTemplateColumns: `repeat(${Math.max(1, weeklyGoal)}, minmax(0, 1fr))` }}
+        >
           {Array.from({ length: weeklyGoal }).map((_, idx) => (
             <div
               key={idx}
@@ -95,34 +116,90 @@ export const RoutinesHub: React.FC<RoutinesHubProps> = ({
         </div>
       </div>
 
-      {/* Tarjeta Hero del Próximo Entrenamiento */}
-      {featuredRoutine && (
+      {/* Tarjeta Hero del Próximo Entrenamiento o Lienzo en Blanco */}
+      {featuredRoutine ? (
         <RoutineHeroCard
           routine={featuredRoutine}
           onStartRoutine={onStartRoutine}
           onViewDetails={onViewRoutineDetails}
         />
+      ) : (
+        <div
+          className={`rounded-3xl border border-dashed p-5 text-center space-y-3.5 ${
+            isDark
+              ? 'border-zinc-800 bg-zinc-900/50'
+              : 'border-zinc-300 bg-white shadow-sm'
+          }`}
+        >
+          <div
+            className="w-12 h-12 rounded-2xl border flex items-center justify-center mx-auto"
+            style={{ backgroundColor: `${accent.hex}18`, borderColor: `${accent.hex}35` }}
+          >
+            <Dumbbell className="w-6 h-6" style={{ color: accent.hex }} />
+          </div>
+          <div className="space-y-1">
+            <h3 className="text-base font-black tracking-tight">Tu lienzo está listo</h3>
+            <p className={`text-xs leading-relaxed max-w-xs mx-auto ${isDark ? 'text-zinc-400' : 'text-zinc-500'}`}>
+              Empieza limpio: crea tu primera rutina a tu medida o inicia un entrenamiento libre ahora mismo.
+            </p>
+          </div>
+          <div className="space-y-2 pt-1">
+            <button
+              type="button"
+              onClick={onOpenCreateRoutine}
+              style={{ backgroundColor: accent.hex }}
+              className={`w-full py-3.5 px-4 rounded-2xl text-xs uppercase font-black tracking-wider flex items-center justify-center gap-2 shadow-lg active:scale-95 transition-all ${accent.contrastText}`}
+            >
+              <Plus className="w-4 h-4" />
+              Crear mi primera rutina
+            </button>
+            <button
+              type="button"
+              onClick={onStartFreeWorkout}
+              className={`w-full py-3 px-4 rounded-2xl text-xs font-bold border flex items-center justify-center gap-2 transition-colors ${
+                isDark
+                  ? 'bg-zinc-900 hover:bg-zinc-800 border-zinc-800 text-zinc-200'
+                  : 'bg-zinc-50 hover:bg-zinc-100 border-zinc-200 text-zinc-800'
+              }`}
+            >
+              <Play className="w-3.5 h-3.5 fill-current" style={{ color: accent.hex }} />
+              Iniciar sesión libre ahora
+            </button>
+          </div>
+          <button
+            type="button"
+            onClick={onRestorePredefinedRoutines}
+            className={`text-[11px] font-semibold inline-flex items-center gap-1 pt-1 transition-colors ${
+              isDark ? 'text-zinc-500 hover:text-zinc-300' : 'text-zinc-500 hover:text-zinc-800'
+            }`}
+          >
+            <RotateCcw className="w-3 h-3" />
+            ¿Prefieres ejemplos? Cargar rutinas predefinidas
+          </button>
+        </div>
       )}
 
       {/* Catálogo de Rutinas Disponibles */}
-      <div className="space-y-3 pt-1">
-        <div className="flex items-center justify-between">
-          <h3 className="text-sm font-bold flex items-center gap-2">
-            <Dumbbell className="w-4 h-4" style={{ color: accent.hex }} />
-            Explorar Rutinas & Plantillas
-          </h3>
-          <button
-            type="button"
-            onClick={onOpenCreateRoutine}
-            className="text-xs font-semibold flex items-center gap-1 transition-colors"
-            style={{ color: accent.hex }}
-          >
-            <Plus className="w-3.5 h-3.5" /> Nueva Rutina
-          </button>
-        </div>
+      {routines.length > 0 && (
+        <div className="space-y-3 pt-1">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-sm font-bold flex items-center gap-2">
+              <Dumbbell className="w-4 h-4" style={{ color: accent.hex }} />
+              Explorar Rutinas & Plantillas
+            </h3>
+            <button
+              type="button"
+              onClick={onOpenCreateRoutine}
+              className="text-xs font-semibold flex items-center gap-1 transition-colors"
+              style={{ color: accent.hex }}
+            >
+              <Plus className="w-3.5 h-3.5" /> Nueva Rutina
+            </button>
+          </div>
 
-        <div className="grid grid-cols-1 gap-2.5">
-          {routines.slice(1).map((routine) => {
+          {otherRoutines.length > 0 && (
+            <div className="grid grid-cols-1 gap-2.5">
+              {otherRoutines.map((routine) => {
             const totalSets = routine.exercises.reduce((acc, ex) => acc + ex.targetSets, 0);
             const isExpanded = expandedRoutineId === routine.id;
 
@@ -262,22 +339,41 @@ export const RoutinesHub: React.FC<RoutinesHubProps> = ({
               </div>
             );
           })}
+            </div>
+          )}
         </div>
-      </div>
+      )}
 
-      {/* Botón para iniciar sesión rápida libre */}
-      <div className="pt-1">
-        <button
-          type="button"
-          onClick={onStartFreeWorkout}
-          className={`w-full py-3 border border-dashed rounded-2xl text-xs font-semibold flex items-center justify-center gap-2 transition-all ${
-            isDark 
-              ? 'bg-zinc-900/60 hover:bg-zinc-800/80 border-zinc-800 text-zinc-400 hover:text-zinc-200' 
-              : 'bg-zinc-50 hover:bg-zinc-100 border-zinc-300 text-zinc-600 hover:text-zinc-900'
-          }`}
-        >
-          <Plus className="w-4 h-4" style={{ color: accent.hex }} /> Iniciar Sesión Libre (Sin Plantilla)
-        </button>
+      {/* Botón para iniciar sesión rápida libre y acceso rápido a lienzo en blanco */}
+      <div className="space-y-2 pt-1">
+        {routines.length > 0 && (
+          <button
+            type="button"
+            onClick={onStartFreeWorkout}
+            className={`w-full py-3 border border-dashed rounded-2xl text-xs font-semibold flex items-center justify-center gap-2 transition-all ${
+              isDark 
+                ? 'bg-zinc-900/60 hover:bg-zinc-800/80 border-zinc-800 text-zinc-400 hover:text-zinc-200' 
+                : 'bg-zinc-50 hover:bg-zinc-100 border-zinc-300 text-zinc-600 hover:text-zinc-900'
+            }`}
+          >
+            <Plus className="w-4 h-4" style={{ color: accent.hex }} /> Iniciar Sesión Libre (Sin Plantilla)
+          </button>
+        )}
+
+        {hasAnyDataToClear && (
+          <button
+            type="button"
+            onClick={onOpenBlankCanvas}
+            className={`w-full py-2.5 rounded-2xl text-[11px] font-semibold flex items-center justify-center gap-1.5 transition-colors ${
+              isDark
+                ? 'text-zinc-500 hover:text-zinc-200 hover:bg-zinc-900/80'
+                : 'text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100'
+            }`}
+          >
+            <Eraser className="w-3.5 h-3.5" />
+            Empezar desde cero (limpiar rutinas precargadas y realizadas)
+          </button>
+        )}
       </div>
 
       {/* Últimos entrenamientos registrados */}

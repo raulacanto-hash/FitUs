@@ -10,9 +10,11 @@ import { exportToExcel, exportWorkoutsCsv, parseImportFile } from './utils/sprea
 import { buildRoutineFromWorkout } from './utils/routineFromWorkout';
 import { ThemeProvider, useTheme } from './context/ThemeContext';
 import { CloudSyncProvider, useCloudSync } from './context/CloudSyncContext';
+import { GuideProvider, useGuide } from './context/GuideContext';
 import { CloudGate } from './components/cloud/CloudGate';
 import { Header } from './components/layout/Header';
 import { BottomNav } from './components/layout/BottomNav';
+import { WelcomeGuideModal } from './components/guide/WelcomeGuideModal';
 import { RoutinesHub } from './components/routines/RoutinesHub';
 import { RoutineDetailView } from './components/routines/RoutineDetailView';
 import { LibraryView } from './components/library/LibraryView';
@@ -27,6 +29,7 @@ import { ProfileModal } from './components/profile/ProfileModal';
 import { ExerciseSelectorModal } from './components/modals/ExerciseSelectorModal';
 import { CreateRoutineModal } from './components/modals/CreateRoutineModal';
 import { EditWorkoutModal } from './components/modals/EditWorkoutModal';
+import { BlankCanvasModal } from './components/modals/BlankCanvasModal';
 import { Dumbbell, CloudOff } from 'lucide-react';
 
 const MainAppContent: React.FC = () => {
@@ -40,6 +43,7 @@ const MainAppContent: React.FC = () => {
 
   const [isExerciseModalOpen, setIsExerciseModalOpen] = useState(false);
   const [isCreateRoutineModalOpen, setIsCreateRoutineModalOpen] = useState(false);
+  const [isBlankCanvasModalOpen, setIsBlankCanvasModalOpen] = useState(false);
   const [routineToEdit, setRoutineToEdit] = useState<RoutineTemplate | null>(null);
 
   // Ejercicio que se va a reemplazar (rutina guardada o entrenamiento del historial)
@@ -272,7 +276,20 @@ const MainAppContent: React.FC = () => {
   const handleResetAllData = () => {
     if (manager.handleResetAllData()) {
       body.resetBodyMetrics();
+      workoutSettings.updateSettings({ guideEnabled: true, guideViews: {} });
     }
+  };
+
+  const handleConfirmBlankCanvas = (options: { clearBodyLogs: boolean }) => {
+    manager.handleClearToBlankCanvas();
+    if (options.clearBodyLogs) {
+      body.clearBodyLogs();
+    }
+    workoutSettings.updateSettings({ activeRoutineId: undefined });
+    setSelectedRoutineForDetail(null);
+    setSelectedExerciseForModal(null);
+    setTrainViewMode('routines');
+    setIsBlankCanvasModalOpen(false);
   };
 
   const buildExportData = () => ({
@@ -381,11 +398,15 @@ const MainAppContent: React.FC = () => {
   const restTimerFontScale = getFontScaleFactor(workoutSettings.settings.restTimerFontScale);
 
   return (
-    <div className={`min-h-screen flex flex-col font-sans antialiased transition-colors duration-200 ${
-      isWorkoutSettingsView ? 'pb-6' : isActiveWorkoutView ? 'pb-32' : 'pb-24'
-    } ${isDark ? 'bg-zinc-950 text-zinc-100' : 'bg-zinc-50 text-zinc-900'}`}>
-      {/* Header Superior con Glassmorphism, Timer y botón de tema */}
-      {!isImmersiveView && <Header timer={timer} timerFontScale={restTimerFontScale} />}
+    <GuideProvider
+      settings={workoutSettings.settings}
+      onUpdateSettings={workoutSettings.updateSettings}
+    >
+      <div className={`min-h-screen flex flex-col font-sans antialiased transition-colors duration-200 ${
+        isWorkoutSettingsView ? 'pb-6' : isActiveWorkoutView ? 'pb-32' : 'pb-24'
+      } ${isDark ? 'bg-zinc-950 text-zinc-100' : 'bg-zinc-50 text-zinc-900'}`}>
+        {/* Header Superior con Glassmorphism, Timer, ayuda rápida y botón de tema */}
+        {!isImmersiveView && <HeaderWithGuide timer={timer} timerFontScale={restTimerFontScale} />}
 
       {/* Contenedor Principal */}
       <main className="flex-1 max-w-lg w-full mx-auto px-4 pt-3">
@@ -477,6 +498,8 @@ const MainAppContent: React.FC = () => {
                 onDeleteRoutine={handleDeleteRoutine}
                 onOpenProfile={() => setIsProfileModalOpen(true)}
                 onOpenWorkoutSettings={() => setTrainViewMode('workoutSettings')}
+                onOpenBlankCanvas={() => setIsBlankCanvasModalOpen(true)}
+                onRestorePredefinedRoutines={manager.handleRestorePredefinedRoutines}
               />
             )}
 
@@ -550,6 +573,8 @@ const MainAppContent: React.FC = () => {
             onEditRoutine={handleOpenEditRoutine}
             onDeleteRoutine={handleDeleteRoutine}
             onOpenExerciseModal={() => setIsExerciseModalOpen(true)}
+            onOpenBlankCanvas={() => setIsBlankCanvasModalOpen(true)}
+            onRestorePredefinedRoutines={manager.handleRestorePredefinedRoutines}
           />
         )}
 
@@ -578,7 +603,11 @@ const MainAppContent: React.FC = () => {
         {activeTab === 'settings' && (
           <SettingsView
             profile={profile}
+            routinesCount={manager.routineTemplates.length}
+            historyCount={manager.history.length}
             onOpenProfile={() => setIsProfileModalOpen(true)}
+            onOpenBlankCanvas={() => setIsBlankCanvasModalOpen(true)}
+            onRestorePredefinedRoutines={manager.handleRestorePredefinedRoutines}
             onExportExcel={handleExportExcel}
             onExportCsv={handleExportCsv}
             onImportData={handleImportData}
@@ -651,6 +680,19 @@ const MainAppContent: React.FC = () => {
         currentSessionId={manager.currentWorkout.id}
       />
 
+      {/* Modal para dejar lienzo en blanco */}
+      <BlankCanvasModal
+        isOpen={isBlankCanvasModalOpen}
+        routinesCount={manager.routineTemplates.length}
+        historyCount={manager.history.length}
+        hasBodyLogs={body.weightLogs.length > 0 || body.measurements.length > 0}
+        onClose={() => setIsBlankCanvasModalOpen(false)}
+        onConfirm={handleConfirmBlankCanvas}
+      />
+
+      {/* Guía rápida de bienvenida (temporal: 2 veces por usuario nuevo) */}
+      <WelcomeGuideModal />
+
       {/* Barra de Navegación Inferior Móvil */}
       {!isImmersiveView && (
         <BottomNav 
@@ -659,8 +701,17 @@ const MainAppContent: React.FC = () => {
           hasActiveWorkoutSession={hasActiveSession}
         />
       )}
-    </div>
+      </div>
+    </GuideProvider>
   );
+};
+
+const HeaderWithGuide: React.FC<{
+  timer: ReturnType<typeof useRestTimer>;
+  timerFontScale: number;
+}> = ({ timer, timerFontScale }) => {
+  const { openTourManual } = useGuide();
+  return <Header timer={timer} timerFontScale={timerFontScale} onOpenGuide={openTourManual} />;
 };
 
 export const App: React.FC = () => {

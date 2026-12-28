@@ -1,13 +1,13 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight, Dumbbell, ChevronDown, ChevronUp } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Dumbbell } from 'lucide-react';
 import { WorkoutSession } from '../../types/workout';
 import { useTheme } from '../../context/ThemeContext';
 import { getLocalDateString } from '../../utils/dates';
 
 interface WorkoutCalendarProps {
   history: WorkoutSession[];
-  selectedDate: string;
-  onSelectDate: (date: string) => void;
+  selectedDate: string | null;
+  onSelectDate: (date: string | null) => void;
 }
 
 const MONTH_NAMES = [
@@ -67,31 +67,13 @@ export const WorkoutCalendar: React.FC<WorkoutCalendarProps> = ({
     monthIndex: selectedParts.monthIndex
   });
 
-  // Estado para controlar si el panel de detalles está abierto o cerrado
-  const [showDetails, setShowDetails] = useState(false);
-  // Estado para controlar ejercicios contraídos dentro de los detalles
-  const [collapsedCalExerciseIds, setCollapsedCalExerciseIds] = useState<Set<string>>(new Set());
-
-  const toggleCalExercise = (exerciseId: string) => {
-    setCollapsedCalExerciseIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(exerciseId)) {
-        next.delete(exerciseId);
-      } else {
-        next.add(exerciseId);
-      }
-      return next;
-    });
-  };
-
   useEffect(() => {
+    if (!selectedDate) return;
     const parts = parseDateKey(selectedDate);
     setVisibleMonth((prev) => {
       if (prev.year === parts.year && prev.monthIndex === parts.monthIndex) return prev;
       return { year: parts.year, monthIndex: parts.monthIndex };
     });
-    // Al cambiar de fecha desde afuera, cerramos los detalles
-    setShowDetails(false);
   }, [selectedDate]);
 
   const workoutDates = useMemo(() => {
@@ -109,11 +91,6 @@ export const WorkoutCalendar: React.FC<WorkoutCalendarProps> = ({
     }
     return map;
   }, [history]);
-
-  // NUEVO: Filtramos los entrenamientos del día seleccionado
-  const selectedDayWorkouts = useMemo(() => {
-    return history.filter(w => w.date === selectedDate);
-  }, [history, selectedDate]);
 
   const todayKey = getLocalDateString();
   const today = useMemo(() => parseDateKey(todayKey), [todayKey]);
@@ -153,20 +130,18 @@ export const WorkoutCalendar: React.FC<WorkoutCalendarProps> = ({
 
   const goToToday = () => {
     setVisibleMonth({ year: today.year, monthIndex: today.monthIndex });
-    onSelectDate(todayKey);
+    onSelectDate(workoutDates.has(todayKey) ? todayKey : null);
   };
 
-  const handleSelectDay = (key: string, year: number, monthIndex: number) => {
+  const handleSelectDay = (key: string, year: number, monthIndex: number, hasWorkout: boolean) => {
     if (year !== visibleMonth.year || monthIndex !== visibleMonth.monthIndex) {
       setVisibleMonth({ year, monthIndex });
     }
-    if (key === selectedDate) {
-      // Si toca el mismo día, alternamos el panel de detalles
-      setShowDetails(!showDetails);
-    } else {
-      onSelectDate(key);
-      setShowDetails(true); // Abrimos detalles automáticamente al tocar un día nuevo
+    if (!hasWorkout) {
+      onSelectDate(null);
+      return;
     }
+    onSelectDate(key === selectedDate ? null : key);
   };
 
   const navBtnClass = `p-2 rounded-xl transition-colors ${
@@ -229,8 +204,10 @@ export const WorkoutCalendar: React.FC<WorkoutCalendarProps> = ({
                 key={cell.key}
                 type="button"
                 role="gridcell"
-                onClick={() => handleSelectDay(cell.key, cell.year, cell.monthIndex)}
-                className="relative h-12 rounded-2xl flex flex-col items-center justify-center transition-colors active:scale-95"
+                onClick={() => handleSelectDay(cell.key, cell.year, cell.monthIndex, cell.hasWorkout)}
+                className={`relative h-12 rounded-2xl flex flex-col items-center justify-center transition-colors ${
+                  cell.hasWorkout ? 'active:scale-95 cursor-pointer' : 'cursor-default opacity-80'
+                }`}
                 style={style}
                 aria-pressed={isSelected}
               >
@@ -251,103 +228,13 @@ export const WorkoutCalendar: React.FC<WorkoutCalendarProps> = ({
 
         <div className="flex items-center justify-between mt-2 px-1">
           <span className={`text-[10px] font-mono ${isDark ? 'text-zinc-500' : 'text-zinc-400'}`}>
-            {history.length > 0 ? 'Puntos = días con entrenamiento' : 'Sin entrenamientos registrados'}
+            {history.length > 0 ? 'Toca un día con punto para ver sus rutinas' : 'Sin entrenamientos registrados'}
           </span>
           <button type="button" onClick={goToToday} className={`text-[10px] font-bold px-2.5 py-1 rounded-lg transition-colors ${isDark ? 'hover:bg-zinc-800' : 'hover:bg-zinc-100'}`} style={{ color: accentHex }}>
             Hoy
           </button>
         </div>
       </div>
-
-            {/* Panel de detalles desplegable del día seleccionado */}
-      {selectedDayWorkouts.length > 0 && (
-        <div className={`border-t ${isDark ? 'border-zinc-800 bg-zinc-900/50' : 'border-zinc-100 bg-zinc-50'}`}>
-          <button
-            onClick={() => setShowDetails(!showDetails)}
-            className={`w-full flex items-center justify-between px-4 py-3 text-xs font-bold ${
-              isDark ? 'text-zinc-300 hover:bg-zinc-800/50' : 'text-zinc-700 hover:bg-zinc-100'
-            }`}
-          >
-            <span className="flex items-center gap-2">
-              <Dumbbell className="w-4 h-4" style={{ color: accentHex }} />
-              Detalles del {selectedDate.split('-').reverse().join('/')}
-            </span>
-            {showDetails ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-          </button>
-
-          {showDetails && (
-            <div className="px-3 pb-3 space-y-3 animate-in slide-in-from-top-2">
-              {selectedDayWorkouts.map((workout) => (
-                <div key={workout.id} className={`p-3 rounded-xl border ${isDark ? 'bg-zinc-950 border-zinc-800/60' : 'bg-white border-zinc-200'}`}>
-                  
-                  {/* Título de la rutina */}
-                  <p className="text-[11px] font-black uppercase tracking-wide mb-3 border-b pb-2 border-zinc-800/20 dark:border-zinc-700/50" style={{ color: accentHex }}>
-                    {workout.routineName || 'Entrenamiento Libre'}
-                  </p>
-                  
-                  {/* Lista de ejercicios */}
-                  <div className="space-y-2">
-                    {workout.exercises.map((exercise) => {
-                      const isCollapsed = collapsedCalExerciseIds.has(exercise.id);
-                      return (
-                        <div
-                          key={exercise.id}
-                          className={`rounded-xl p-2.5 border transition-all ${
-                            isDark ? 'bg-zinc-900/60 border-zinc-800/60' : 'bg-zinc-50 border-zinc-200'
-                          }`}
-                        >
-                          <button
-                            type="button"
-                            onClick={() => toggleCalExercise(exercise.id)}
-                            className="w-full flex items-center justify-between text-left font-bold cursor-pointer group"
-                          >
-                            <span className={`text-xs ${isDark ? 'text-zinc-200' : 'text-zinc-800'} group-hover:opacity-80 transition-opacity`}>
-                              {exercise.name}
-                            </span>
-                            <div className="flex items-center gap-1.5 text-zinc-400 flex-shrink-0">
-                              <span className="text-[10px] font-mono">
-                                {exercise.sets.length} {exercise.sets.length === 1 ? 'serie' : 'series'}
-                              </span>
-                              {isCollapsed ? (
-                                <ChevronDown className="w-3.5 h-3.5 group-hover:text-white transition-colors" />
-                              ) : (
-                                <ChevronUp className="w-3.5 h-3.5 group-hover:text-white transition-colors" />
-                              )}
-                            </div>
-                          </button>
-                          
-                          {/* Lista de series del ejercicio */}
-                          {!isCollapsed && (
-                            <div className="flex flex-wrap gap-1.5 mt-2 pt-2 border-t border-zinc-800/30 animate-in fade-in duration-150">
-                              {exercise.sets.map((set, idx) => (
-                                <span 
-                                  key={set.id} 
-                                  className={`text-[10px] font-mono px-2 py-1 rounded-md flex items-center gap-1 ${
-                                    set.isWarmup 
-                                      ? (isDark ? 'bg-yellow-500/10 text-yellow-500' : 'bg-yellow-50 text-yellow-600')
-                                      : (isDark ? 'bg-zinc-800 text-zinc-300' : 'bg-white text-zinc-700 border border-zinc-200')
-                                  }`}
-                                >
-                                  {set.isWarmup && <span className="text-[8px] uppercase">Calentamiento</span>}
-                                  {!set.isWarmup && <span>Serie {idx + 1}:</span>}
-                                  <strong>{set.weight ? `${set.weight}kg` : '-'}</strong> x <strong>{set.reps || '-'}</strong>
-                                  {set.rir && <span className="text-[9px] text-emerald-400 font-bold">({set.rir})</span>}
-                                </span>
-                              ))}
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-         {/* ⚠️ ESTO ES LO QUE FALTABA: Cerrar el div principal y el componente */}
     </div>
   );
 };

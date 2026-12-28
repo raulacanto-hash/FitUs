@@ -10,19 +10,21 @@ interface WorkoutHistoryCardProps {
   onEdit: (workout: WorkoutSession) => void;
   onDelete: (workoutId: string) => void;
   onConvertToRoutine: (workout: WorkoutSession) => void;
+  defaultExpanded?: boolean;
 }
 
 export const WorkoutHistoryCard: React.FC<WorkoutHistoryCardProps> = ({
   workout,
   onEdit,
   onDelete,
-  onConvertToRoutine
+  onConvertToRoutine,
+  defaultExpanded = false
 }) => {
   const { accent, isDark } = useTheme();
   const canConvertToRoutine = Boolean(workout.exercises && workout.exercises.length > 0);
 
   // Estado para controlar si la tarjeta completa está expandida o contraída
-  const [isExpanded, setIsExpanded] = useState(false); // Empieza contraído por defecto
+  const [isExpanded, setIsExpanded] = useState(defaultExpanded);
 
   // Estado para controlar qué ejercicios individuales están contraídos
   const [collapsedExerciseIds, setCollapsedExerciseIds] = useState<Set<string>>(new Set());

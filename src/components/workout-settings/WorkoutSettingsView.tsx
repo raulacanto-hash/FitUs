@@ -11,6 +11,7 @@ import {
   Calculator,
   ChevronRight,
   Check,
+  Compass,
   Crosshair,
   Dumbbell,
   Flame,
@@ -49,6 +50,7 @@ import {
 } from '../../data/workoutSettingsDefaults';
 import { playRestTimerBeep } from '../../utils/audio';
 import { useTheme } from '../../context/ThemeContext';
+import { useGuide } from '../../context/GuideContext';
 import { formatDuration } from '../../utils/duration';
 
 interface WorkoutSettingsViewProps {
@@ -319,6 +321,7 @@ export const WorkoutSettingsView: React.FC<WorkoutSettingsViewProps> = ({
   onBack
 }) => {
   const { accent, isDark } = useTheme();
+  const { guideEnabled, setGuideEnabled } = useGuide();
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [picker, setPicker] = useState<PickerConfig | null>(null);
@@ -732,7 +735,7 @@ export const WorkoutSettingsView: React.FC<WorkoutSettingsViewProps> = ({
         </section>
       )}
 
-      {sectionVisible(['Tiempo de descanso', 'Calculadora de discos']) && (
+      {sectionVisible(['Tiempo de descanso', 'Calculadora de discos', 'Guía de uso temporal']) && (
         <section className="space-y-2">
           <h3 className={sectionTitleClass}>Herramientas</h3>
           <div className={`rounded-3xl border overflow-hidden divide-y ${cardClass}`}>
@@ -750,6 +753,14 @@ export const WorkoutSettingsView: React.FC<WorkoutSettingsViewProps> = ({
                 label="Calculadora de discos"
                 value={boolLabel(settings.plateCalculator)}
                 onClick={() => openBooleanPicker('Calculadora de discos', settings.plateCalculator, (value) => onUpdateSettings({ plateCalculator: value }))}
+              />
+            )}
+            {matches('Guía de uso temporal') && (
+              <SettingsRow
+                icon={Compass}
+                label="Guía de uso temporal"
+                value={boolLabel(guideEnabled)}
+                onClick={() => openBooleanPicker('Guía de uso temporal', guideEnabled, setGuideEnabled)}
               />
             )}
           </div>
@@ -783,7 +794,8 @@ export const WorkoutSettingsView: React.FC<WorkoutSettingsViewProps> = ({
           'Tamaño del temporizador de descanso',
           'Probar campana de descanso',
           'Tiempo de descanso',
-          'Calculadora de discos'
+          'Calculadora de discos',
+          'Guía de uso temporal'
         ]) && (
           <div className={`text-center py-10 px-4 border border-dashed rounded-3xl ${
             isDark ? 'border-zinc-800 text-zinc-500' : 'border-zinc-300 text-zinc-400'

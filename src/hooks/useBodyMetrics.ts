@@ -87,6 +87,11 @@ export function useBodyMetrics() {
     setProfile(prev => ({ ...prev, ...updates }));
   }, []);
 
+  const clearBodyLogs = useCallback(() => {
+    setWeightLogs([]);
+    setMeasurements([]);
+  }, []);
+
   const resetBodyMetrics = useCallback(() => {
     setProfile(INITIAL_USER_PROFILE);
     setWeightLogs([]);
@@ -167,6 +172,7 @@ export function useBodyMetrics() {
   return {
     profile,
     updateProfile,
+    clearBodyLogs,
     resetBodyMetrics,
     mergeImportedBodyData,
     weightLogs,

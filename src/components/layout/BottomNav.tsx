@@ -17,7 +17,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
   const { accent, isDark } = useTheme();
 
   const tabs = [
-    { id: 'train' as ActiveTab, label: 'Train', icon: Dumbbell, hasBadge: hasActiveWorkoutSession },
+    { id: 'train' as ActiveTab, label: 'Entrenar', icon: Dumbbell, hasBadge: hasActiveWorkoutSession },
     { id: 'library' as ActiveTab, label: 'Biblioteca', icon: Library },
     { id: 'history' as ActiveTab, label: 'Historial', icon: History },
     { id: 'progress' as ActiveTab, label: 'Progreso', icon: TrendingUp },

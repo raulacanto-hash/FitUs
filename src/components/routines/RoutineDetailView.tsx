@@ -15,6 +15,7 @@ import {
   X
 } from 'lucide-react';
 import { RoutineExerciseTemplate, RoutineTemplate } from '../../types/workout';
+import { GuideTip } from '../guide/GuideTip';
 import { useTheme } from '../../context/ThemeContext';
 
 interface RoutineDetailViewProps {
@@ -120,11 +121,17 @@ export const RoutineDetailView: React.FC<RoutineDetailViewProps> = ({
         </div>
       </div>
 
+      {/* Guía temporal de detalle de rutina */}
+      <GuideTip tipId="routine_detail" />
+
       {/* Músculos a entrenar */}
       <div className="space-y-2">
-        <h3 className={`text-xs font-bold uppercase tracking-wider ${isDark ? 'text-zinc-400' : 'text-zinc-500'}`}>
-          Músculos a entrenar
-        </h3>
+        <div className="flex items-center justify-between">
+          <h3 className={`text-xs font-bold uppercase tracking-wider ${isDark ? 'text-zinc-400' : 'text-zinc-500'}`}>
+            Músculos a entrenar
+          </h3>
+          <span className="text-[10px] text-zinc-500">Nivel de recuperación</span>
+        </div>
 
         <div className="grid grid-cols-3 gap-2">
           {(routine.targetMuscles || [

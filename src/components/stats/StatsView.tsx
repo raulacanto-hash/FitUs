@@ -21,6 +21,7 @@ import {
   sortWorkoutsByDateDesc
 } from '../../utils/workoutStats';
 import { WorkoutBreakdownSection } from './WorkoutBreakdownSection';
+import { GuideTip } from '../guide/GuideTip';
 
 interface StatsViewProps {
   history: WorkoutSession[];
@@ -190,17 +191,21 @@ export const StatsView: React.FC<StatsViewProps> = ({ history }) => {
   if (history.length === 0) {
     return (
       <div className={`space-y-4 animate-in fade-in duration-200 ${isDark ? 'text-zinc-100' : 'text-zinc-900'}`}>
-        <h2 className="text-lg font-black flex items-center gap-2 mb-1">
-          <TrendingUp className="w-5 h-5" style={{ color: accent.hex }} />
-          Progresión y Métricas
-        </h2>
+        <div>
+          <h2 className="text-lg font-black flex items-center gap-2">
+            <TrendingUp className="w-5 h-5" style={{ color: accent.hex }} />
+            Progresión y Métricas
+          </h2>
+          <p className="text-[11px] text-zinc-500">Tu evolución de fuerza y volumen a lo largo del tiempo</p>
+        </div>
+        <GuideTip tipId="progress" />
         <div className={`text-center py-14 px-4 border border-dashed rounded-3xl ${
           isDark ? 'border-zinc-800/80 bg-zinc-900/30' : 'border-zinc-300 bg-white'
         }`}>
           <BarChart2 className="w-8 h-8 text-zinc-400 mx-auto mb-2" />
           <p className="text-zinc-400 font-bold text-xs">Aún no hay entrenamientos registrados</p>
           <p className="text-[10px] text-zinc-500 mt-1">
-            Completa una sesión para ver el desglose por ejercicio y tus gráficas.
+            Completa una sesión en la pestaña Entrenar para ver el desglose por ejercicio y tus gráficas.
           </p>
         </div>
       </div>
@@ -209,10 +214,16 @@ export const StatsView: React.FC<StatsViewProps> = ({ history }) => {
 
   return (
     <div className={`space-y-4 animate-in fade-in duration-200 ${isDark ? 'text-zinc-100' : 'text-zinc-900'}`}>
-      <h2 className="text-lg font-black flex items-center gap-2 mb-1">
-        <TrendingUp className="w-5 h-5" style={{ color: accent.hex }} />
-        Progresión y Métricas
-      </h2>
+      <div>
+        <h2 className="text-lg font-black flex items-center gap-2">
+          <TrendingUp className="w-5 h-5" style={{ color: accent.hex }} />
+          Progresión y Métricas
+        </h2>
+        <p className="text-[11px] text-zinc-500">Tu evolución de fuerza y volumen a lo largo del tiempo</p>
+      </div>
+
+      {/* Guía temporal de progreso */}
+      <GuideTip tipId="progress" />
 
       {/* Resumen general */}
       <div className="grid grid-cols-3 gap-2">
